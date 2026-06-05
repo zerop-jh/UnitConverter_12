@@ -3,6 +3,7 @@
 import pytest
 
 from unit_converter.app.input_parser import InputParser
+from unit_converter.app.unit_registrar import UnitRegistrar
 from unit_converter.domain.converter import Converter
 from unit_converter.domain.unit_registry import UnitRegistry
 from unit_converter.infrastructure.config_loader import ConfigLoader
@@ -63,6 +64,12 @@ def g1_expected_yard(g1_from_value: float, registry: UnitRegistry) -> float:
 def parser(registry: UnitRegistry) -> InputParser:
     """InputParser(registry) 실객체."""
     return InputParser(registry)
+
+
+@pytest.fixture
+def registrar() -> UnitRegistrar:
+    """UnitRegistrar 실객체."""
+    return UnitRegistrar()
 
 
 @pytest.fixture

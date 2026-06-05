@@ -7,11 +7,12 @@ from pathlib import Path
 
 from unit_converter.domain.ratio_length_unit import RatioLengthUnit
 from unit_converter.domain.unit_registry import UnitRegistry
-from unit_converter.exceptions import UnitConverterError
+from unit_converter.exceptions import ConfigLoadError
 
-
-class ConfigLoadError(UnitConverterError):
-    """설정 파일 로드 실패 (E006)."""
+try:
+    import yaml
+except ImportError:  # pragma: no cover
+    yaml = None  # type: ignore[assignment]
 
 
 class ConfigLoader:
@@ -29,7 +30,7 @@ class ConfigLoader:
 
         for spec in units:
             registry.register(
-                RatioLengthUnit(
+                RatioLengthUnit.from_config_factor(
                     unit_name=spec["name"],
                     from_meter_factor=float(spec["from_meter_factor"]),
                 )
@@ -38,11 +39,19 @@ class ConfigLoader:
     def _read_units(self, path: Path) -> list[dict]:
         text = path.read_text(encoding="utf-8")
         if path.suffix.lower() in {".yaml", ".yml"}:
-            return self._parse_yaml_units(text)
+            return self._load_yaml_units(text)
         return json.loads(text)["units"]
 
-    def _parse_yaml_units(self, text: str) -> list[dict]:
-        """units.yaml 최소 파서 — 외부 의존성 없이 G1 형식만 지원."""
+    def _load_yaml_units(self, text: str) -> list[dict]:
+        if yaml is not None:
+            data = yaml.safe_load(text)
+            if not isinstance(data, dict) or "units" not in data:
+                raise ValueError("missing units key")
+            return data["units"]
+        return self._parse_yaml_units_fallback(text)
+
+    def _parse_yaml_units_fallback(self, text: str) -> list[dict]:
+        """PyYAML 미설치 시 G1 형식만 지원."""
         units: list[dict] = []
         current: dict | None = None
         for raw_line in text.splitlines():

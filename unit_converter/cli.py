@@ -3,42 +3,41 @@
 from __future__ import annotations
 
 import argparse
-import sys
 from pathlib import Path
 
 from unit_converter.app.input_parser import InputParser
-from unit_converter.app.output_formatter import FormatError, OutputFormatter
+from unit_converter.app.output_formatter import OutputFormatter
+from unit_converter.app.unit_registrar import UnitRegistrar
 from unit_converter.domain.converter import Converter
 from unit_converter.domain.unit_registry import UnitRegistry
-from unit_converter.exceptions import ParseError, UnitConverterError, UnknownUnitError, ValidationError
-from unit_converter.infrastructure.config_loader import ConfigLoadError, ConfigLoader
-
+from unit_converter.exceptions import UnitConverterError, format_error
+from unit_converter.infrastructure.config_loader import ConfigLoader
 from unit_converter.paths import DEFAULT_UNITS_CONFIG
-
-
-def _error_message(exc: UnitConverterError) -> str:
-    if isinstance(exc, ParseError):
-        if "Invalid number" in str(exc):
-            return str(exc)
-        return "Invalid format. Use unit:value (ex: meter:2.5)"
-    if isinstance(exc, UnknownUnitError):
-        unit = str(exc).removeprefix("Unknown unit: ")
-        return f"Unknown unit: {unit}"
-    if isinstance(exc, ValidationError):
-        if "Negative" in str(exc):
-            return "Negative values are not allowed"
-        return "Empty unit or value"
-    if isinstance(exc, ConfigLoadError):
-        return f"Failed to load config: {exc}"
-    if isinstance(exc, FormatError):
-        return str(exc)
-    return str(exc)
 
 
 def _build_registry(config_path: Path) -> UnitRegistry:
     registry = UnitRegistry()
     ConfigLoader().load(str(config_path), registry)
     return registry
+
+
+def _is_registration_input(text: str) -> bool:
+    """'1 cubit = 0.4572 meter' 형식 감지."""
+    stripped = text.strip()
+    return "=" in stripped and ":" not in stripped
+
+
+def run_registration(
+    text: str,
+    *,
+    config_path: Path | None = None,
+    registry: UnitRegistry | None = None,
+) -> str:
+    """동적 단위 등록 — EXT-02."""
+    active_registry = registry or _build_registry(config_path or DEFAULT_UNITS_CONFIG)
+    spec = InputParser().parse_registration_input(text)
+    UnitRegistrar().apply(active_registry, spec)
+    return f"Registered: {spec.new_unit}"
 
 
 def run_conversion(
@@ -59,33 +58,51 @@ def run_conversion(
     return formatter.format(value, unit, results, output_format)
 
 
+def run(
+    text: str,
+    *,
+    config_path: Path | None = None,
+    output_format: str = "text",
+    registry: UnitRegistry | None = None,
+) -> str:
+    """등록·변환 자동 분기."""
+    if _is_registration_input(text):
+        return run_registration(text, config_path=config_path, registry=registry)
+    return run_conversion(
+        text,
+        config_path=config_path,
+        output_format=output_format,
+        registry=registry,
+    )
+
+
 def main(argv: list[str] | None = None) -> int:
     """애플리케이션 진입점."""
-    parser = argparse.ArgumentParser(description="Unit Converter")
-    parser.add_argument(
+    arg_parser = argparse.ArgumentParser(description="Unit Converter")
+    arg_parser.add_argument(
         "--format",
         choices=["text", "json", "csv", "table"],
         default="text",
         help="Output format",
     )
-    parser.add_argument(
+    arg_parser.add_argument(
         "--config",
         default=str(DEFAULT_UNITS_CONFIG),
         help="Path to units config file",
     )
-    parser.add_argument(
+    arg_parser.add_argument(
         "input",
         nargs="?",
-        help="Conversion input (unit:value). Reads stdin if omitted.",
+        help="Conversion (unit:value) or registration (1 unit = ratio base). Reads stdin if omitted.",
     )
-    args = parser.parse_args(argv)
+    args = arg_parser.parse_args(argv)
 
     try:
         input_text = args.input
         if input_text is None:
             input_text = input("Insert value for converting (ex: meter:2.5): ")
 
-        output = run_conversion(
+        output = run(
             input_text,
             config_path=Path(args.config),
             output_format=args.format,
@@ -93,7 +110,7 @@ def main(argv: list[str] | None = None) -> int:
         print(output)
         return 0
     except UnitConverterError as exc:
-        print(_error_message(exc))
+        print(format_error(exc))
         return 1
 
 

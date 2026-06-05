@@ -1,4 +1,4 @@
-"""D-EXT-01, D-EXT-02 — ConfigLoader."""
+"""D-EXT-01, D-EXT-02 — ConfigLoader · UnitRegistrar."""
 
 import pytest
 
@@ -22,8 +22,11 @@ class TestDExt01:
 class TestDExt02:
     """EXT-02: 동적 단위 등록 후 즉시 변환."""
 
-    def test_dynamic_registration_enables_conversion(self, registry, converter, parser):
-        parser.parse_registration_input("1 cubit = 0.4572 meter")
+    def test_dynamic_registration_enables_conversion(
+        self, registry, converter, parser, registrar
+    ):
+        spec = parser.parse_registration_input("1 cubit = 0.4572 meter")
+        registrar.apply(registry, spec)
         results = results_to_dict(converter.convert_all(1.0, "cubit"))
         assert "feet" in results
-        assert results["feet"] == pytest.approx(1.5, abs=0.001)
+        assert results["feet"] == pytest.approx(0.4572 * 3.28084)

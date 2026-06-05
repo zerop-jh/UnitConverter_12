@@ -21,7 +21,7 @@ class TestDNfr01:
     """NFR-01: OCP — converter 수정 없이 단위 추가."""
 
     def test_add_unit_without_modifying_converter(self, registry, converter):
-        registry.register(RatioLengthUnit(unit_name="inch", from_meter_factor=39.3701))
+        registry.register(RatioLengthUnit.from_config_factor("inch", 39.3701))
         results = results_to_dict(converter.convert_all(1.0, "meter"))
         assert "inch" in results
         assert results["inch"] == pytest.approx(39.3701)

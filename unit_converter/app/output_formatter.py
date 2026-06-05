@@ -7,17 +7,14 @@ import io
 import json
 
 from unit_converter.domain.conversion_result import ConversionResult
-from unit_converter.exceptions import UnitConverterError
-
-
-class FormatError(UnitConverterError):
-    """출력 포맷 오류 (E007)."""
-
+from unit_converter.exceptions import FormatError
 
 class OutputFormatter:
     """변환 결과 포맷팅."""
 
     _SUPPORTED = frozenset({"text", "json", "csv", "table"})
+    _DISPLAY_FORMATS = frozenset({"text", "csv", "table"})
+    _DISPLAY_PRECISION = 1
 
     def format(
         self,
@@ -30,7 +27,10 @@ class OutputFormatter:
             raise FormatError(f"Unknown output format: {fmt}")
 
         if fmt == "json":
-            payload = {result.unit: result.value for result in results}
+            payload = {
+                result.unit: self._value_for_format(result.value, fmt)
+                for result in results
+            }
             return json.dumps(payload, indent=2)
 
         if fmt == "csv":
@@ -38,24 +38,35 @@ class OutputFormatter:
             writer = csv.writer(buffer)
             writer.writerow(["unit", "value"])
             for result in results:
-                writer.writerow([result.unit, result.value])
+                writer.writerow([
+                    result.unit,
+                    self._value_for_format(result.value, fmt),
+                ])
             return buffer.getvalue().strip()
 
         if fmt == "table":
             lines = ["unit | value", "-----|------"]
             for result in results:
-                lines.append(f"{result.unit} | {self._display_value(result.value)}")
+                display = self._value_for_format(result.value, fmt)
+                lines.append(f"{result.unit} | {display}")
             return "\n".join(lines)
 
+        source_display = self._value_for_format(source_value, fmt)
         lines = [
-            f"{source_value} {source_unit} = {self._display_value(result.value)} {result.unit}"
+            f"{source_display} {source_unit} = "
+            f"{self._value_for_format(result.value, fmt)} {result.unit}"
             for result in results
         ]
         return "\n".join(lines)
 
+    def _value_for_format(self, value: float, fmt: str) -> float | str:
+        if fmt not in self._DISPLAY_FORMATS:
+            return value
+        return self._display_value(value)
+
     @staticmethod
     def _display_value(value: float) -> str:
-        rounded = round(value, 1)
+        rounded = round(value, OutputFormatter._DISPLAY_PRECISION)
         if rounded == int(rounded):
             return str(int(rounded))
         return str(rounded)

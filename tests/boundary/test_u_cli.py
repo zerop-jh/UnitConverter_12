@@ -1,4 +1,4 @@
-"""U-EXT-03, U-NFR-02 — CLI Boundary."""
+"""U-EXT-03, U-NFR-02, U-EXT-02 — CLI Boundary."""
 
 import json
 
@@ -36,6 +36,17 @@ class TestUExt03:
         assert "yard | 2.7" in out
 
 
+class TestUExt02:
+    """EXT-02: CLI 동적 단위 등록."""
+
+    def test_cli_registers_unit(self, cli_runner, config_path):
+        code, out, _ = cli_runner(
+            ["--config", str(config_path), "1 cubit = 0.4572 meter"],
+        )
+        assert code == 0
+        assert out == "Registered: cubit"
+
+
 class TestUNfr02:
     """NFR-02: 레이어 분리 통합 검증."""
 
@@ -52,4 +63,11 @@ class TestUNfr02:
             ["--config", str(config_path), "invalid"],
         )
         assert code == 1
-        assert "Invalid format" in out
+        assert out.startswith("ERROR: E001")
+
+    def test_cli_rejects_unknown_unit(self, cli_runner, config_path):
+        code, out, _ = cli_runner(
+            ["--config", str(config_path), "cubit:1"],
+        )
+        assert code == 1
+        assert out.startswith("ERROR: E003")

@@ -2,7 +2,7 @@
 
 import pytest
 
-from unit_converter.exceptions import ParseError, UnknownUnitError, ValidationError
+from unit_converter.exceptions import InvalidNumberError, ParseError, UnknownUnitError, ValidationError
 
 pytestmark = pytest.mark.logic
 
@@ -40,5 +40,5 @@ class TestDFr05:
             parser.parse_conversion_input("meter")
 
     def test_invalid_number_rejected(self, parser):
-        with pytest.raises(ParseError, match="Invalid number"):
+        with pytest.raises(InvalidNumberError, match="Invalid number"):
             parser.parse_conversion_input("meter:abc")
