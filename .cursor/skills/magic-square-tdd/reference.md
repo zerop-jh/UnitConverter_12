@@ -13,3 +13,4 @@
 | D-LOC-01 | `convert_all` — G1 meter→feet 8.2021 | `domain/converter.py` · **GREEN PASS** |
 | D-LOC-02 | `convert_all` — G1 meter→yard 2.734025 | `domain/converter.py` · **GREEN PASS** |
 | D-LOC-03 | `convert_all` — G1 source unit 제외 (len=2) | `domain/converter.py` · **GREEN PASS** |
+| D-SOL-01 | `convert_all` G1 — Golden Master CONV 승인 | `tests/_approval.py` · **GREEN PASS** |
