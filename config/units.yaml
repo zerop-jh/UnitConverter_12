@@ -1,8 +1,2 @@
-# 초기 단위·비율 (EXT-01) — README SSOT
-units:
-  - name: meter
-    from_meter_factor: 1.0
-  - name: feet
-    from_meter_factor: 3.28084
-  - name: yard
-    from_meter_factor: 1.09361
+# 초기 단위·비율 (EXT-01)
+units: []

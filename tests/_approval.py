@@ -8,7 +8,7 @@ from typing import Union
 
 import pytest
 
-_GOLDEN_ROOT = Path(__file__).resolve().parents[1] / "golden"
+_GOLDEN_ROOT = Path(__file__).resolve().parent / "golden"
 
 Actual = Union[str, dict[str, float]]
 
