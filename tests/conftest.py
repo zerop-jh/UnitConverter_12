@@ -1,47 +1,18 @@
-"""공유 pytest fixture — Track A/B 분리."""
-
-from dataclasses import dataclass
+"""공유 pytest fixture — Logic/UI Track."""
 
 import pytest
 
+from unit_converter.app.input_parser import InputParser
 from unit_converter.domain.converter import Converter
 from unit_converter.domain.unit_registry import UnitRegistry
-
-# --- G1 SSOT (README 비즈니스 로직 — conftest 데이터만) ---
-
-METER_TO_FEET = 3.28084
-METER_TO_YARD = 1.09361
+from unit_converter.infrastructure.config_loader import ConfigLoader
+from unit_converter.paths import DEFAULT_UNITS_CONFIG
 
 
-@dataclass(frozen=True)
-class _FixtureLengthUnit:
-    """Registry 등록용 최소 LengthUnit (픽스처 데이터, Domain Mock 아님)."""
-
-    unit_name: str
-    from_meter_factor: float
-
-    @property
-    def name(self) -> str:
-        return self.unit_name
-
-    def to_meter(self, value: float) -> float:
-        return value / self.from_meter_factor
-
-    def from_meter(self, value: float) -> float:
-        return value * self.from_meter_factor
-
-
-# --- Track B: Domain / Entity ---
-
-
-@pytest.fixture
-def g1_unit_specs() -> list[tuple[str, float]]:
-    """G1 단위·meter 기준 from_meter 계수 (README SSOT)."""
-    return [
-        ("meter", 1.0),
-        ("feet", METER_TO_FEET),
-        ("yard", METER_TO_YARD),
-    ]
+def _load_registry_from_config(path=DEFAULT_UNITS_CONFIG) -> UnitRegistry:
+    registry = UnitRegistry()
+    ConfigLoader().load(str(path), registry)
+    return registry
 
 
 @pytest.fixture
@@ -55,52 +26,73 @@ def g1_from_unit() -> str:
 
 
 @pytest.fixture
-def g1_expected_feet() -> float:
-    return 2.5 * METER_TO_FEET
+def registry() -> UnitRegistry:
+    """G1 UnitRegistry — config/units.yaml SSOT."""
+    return _load_registry_from_config()
 
 
 @pytest.fixture
-def g1_expected_yard() -> float:
-    return 2.5 * METER_TO_YARD
-
-
-@pytest.fixture
-def registry_g1(g1_unit_specs: list[tuple[str, float]]) -> UnitRegistry:
-    """G1 — meter/feet/yard 등록 Registry (실객체)."""
-    registry = UnitRegistry()
-    for name, factor in g1_unit_specs:
-        registry.register(_FixtureLengthUnit(name, factor))
+def registry_g1(registry: UnitRegistry) -> UnitRegistry:
+    """G1 registry alias (entity TC 호환)."""
     return registry
 
 
 @pytest.fixture
-def converter_g1(registry_g1: UnitRegistry) -> Converter:
-    """G1 — Converter(registry_g1) 실객체."""
-    return Converter(registry_g1)
+def converter(registry: UnitRegistry) -> Converter:
+    """Converter(registry) 실객체."""
+    return Converter(registry)
 
 
 @pytest.fixture
-def registry():
-    """UnitRegistry fixture."""
-    ...
+def converter_g1(converter: Converter) -> Converter:
+    """G1 converter alias (entity TC 호환)."""
+    return converter
 
 
 @pytest.fixture
-def converter(registry):
-    """Converter fixture."""
-    ...
+def g1_expected_feet(g1_from_value: float, registry: UnitRegistry) -> float:
+    return g1_from_value * registry.lookup("feet").from_meter_factor
 
 
 @pytest.fixture
-def parser():
-    """InputParser fixture."""
-    ...
-
-
-# --- Track A: Boundary ---
+def g1_expected_yard(g1_from_value: float, registry: UnitRegistry) -> float:
+    return g1_from_value * registry.lookup("yard").from_meter_factor
 
 
 @pytest.fixture
-def cli_runner():
-    """CLI 실행 fixture (subprocess / capsyst)."""
-    ...
+def parser(registry: UnitRegistry) -> InputParser:
+    """InputParser(registry) 실객체."""
+    return InputParser(registry)
+
+
+@pytest.fixture
+def config_path(tmp_path):
+    """G1 units.yaml 임시 설정 — 프로젝트 SSOT 복사."""
+    path = tmp_path / "units.yaml"
+    path.write_text(DEFAULT_UNITS_CONFIG.read_text(encoding="utf-8"), encoding="utf-8")
+    return path
+
+
+@pytest.fixture
+def cli_runner(capsys):
+    """CLI 실행 fixture — main() 호출 + stdout 캡처."""
+
+    def _run(args=None, stdin=None):
+        from unit_converter.cli import main
+
+        if stdin is not None:
+            import builtins
+
+            original_input = builtins.input
+            builtins.input = lambda _prompt="": stdin
+            try:
+                exit_code = main(args)
+            finally:
+                builtins.input = original_input
+        else:
+            exit_code = main(args)
+
+        captured = capsys.readouterr()
+        return exit_code, captured.out.strip(), captured.err.strip()
+
+    return _run
