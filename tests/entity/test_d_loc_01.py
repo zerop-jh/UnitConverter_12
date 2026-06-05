@@ -13,8 +13,10 @@ def test_d_loc_01_convert_all_feet_from_meter_g1(
 ) -> None:
     # Given: G1 — Registry meter/feet/yard, value=2.5, from_unit=meter
     # When: converter_g1.convert_all(g1_from_value, g1_from_unit) 호출
+    results = converter_g1.convert_all(g1_from_value, g1_from_unit)
     # Then: feet 항목 값 8.2021
-    pytest.fail("RED: D-LOC-01 — 구현 없음, 의도적 실패")
+    feet_by_name = dict(results)
+    assert feet_by_name["feet"] == g1_expected_feet
 
 
 def test_d_loc_02_convert_all_yard_from_meter_g1(
@@ -25,8 +27,10 @@ def test_d_loc_02_convert_all_yard_from_meter_g1(
 ) -> None:
     # Given: G1 — Registry meter/feet/yard, value=2.5, from_unit=meter
     # When: converter_g1.convert_all(g1_from_value, g1_from_unit) 호출
+    results = converter_g1.convert_all(g1_from_value, g1_from_unit)
     # Then: yard 항목 값 2.734025
-    pytest.fail("RED: D-LOC-02 — 구현 없음, 의도적 실패")
+    yard_by_name = dict(results)
+    assert yard_by_name["yard"] == g1_expected_yard
 
 
 def test_d_loc_03_convert_all_excludes_source_unit_g1(
@@ -36,5 +40,8 @@ def test_d_loc_03_convert_all_excludes_source_unit_g1(
 ) -> None:
     # Given: G1 — Registry meter/feet/yard, value=2.5, from_unit=meter
     # When: converter_g1.convert_all(g1_from_value, g1_from_unit) 호출
+    results = converter_g1.convert_all(g1_from_value, g1_from_unit)
     # Then: 반환 2건, meter 항목 미포함
-    pytest.fail("RED: D-LOC-03 — 구현 없음, 의도적 실패")
+    assert len(results) == 2
+    unit_names = [name for name, _ in results]
+    assert "meter" not in unit_names
