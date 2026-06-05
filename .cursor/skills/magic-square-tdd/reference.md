@@ -10,3 +10,6 @@
 | D-NFR-01 | OCP — converter 수정 없이 단위 추가 | `domain/unit_registry.py` |
 | D-EXT-01 | 설정 파일에서 단위 로드 | `infrastructure/config_loader.py` |
 | D-EXT-02 | 동적 등록 후 즉시 변환 | `app/input_parser.py` + `domain/unit_registry.py` |
+| D-LOC-01 | `convert_all` — G1 meter→feet 8.2021 | `domain/converter.py` · **GREEN PASS** |
+| D-LOC-02 | `convert_all` — G1 meter→yard 2.734025 | `domain/converter.py` · **GREEN PASS** |
+| D-LOC-03 | `convert_all` — G1 source unit 제외 (len=2) | `domain/converter.py` · **GREEN PASS** |
