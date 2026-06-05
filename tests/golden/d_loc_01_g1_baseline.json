@@ -1,0 +1,20 @@
+{
+  "test_id": "D-LOC-01~03",
+  "phase": "GREEN_PASS",
+  "fixture": "converter_g1",
+  "function": "convert_all",
+  "input": {
+    "value": 2.5,
+    "from_unit": "meter"
+  },
+  "expected_results": {
+    "feet": 8.2021,
+    "yard": 2.734025
+  },
+  "excluded_source_unit": "meter",
+  "result_count": 2,
+  "ssot": {
+    "METER_TO_FEET": 3.28084,
+    "METER_TO_YARD": 1.09361
+  }
+}
