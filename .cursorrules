@@ -1,0 +1,63 @@
+# UnitConverter_12 — Cursor Rules (초안)
+
+## 응답·커뮤니케이션
+- 모든 응답은 한국어로 작성한다.
+- TDD 작업 시 매 응답 상단에 **Phase / Layer / Track**을 선언한다.
+  - 예: `Phase: RED | Layer: Entity | Track: D-FR-02`
+- `git commit`·`git push`는 사용자가 명시적으로 요청할 때만 수행한다.
+
+## 아키텍처 — ECB
+- 의존 방향: **Boundary → Control → Entity** (단방향).
+- `entity`(domain/)는 `control`(app/), `boundary`(cli), `infrastructure`를 **import 금지**.
+- `control`은 `entity`만 참조. `boundary`는 `control`·`entity`·`infrastructure`를 오케스트레이션.
+- 레이어 매핑:
+  - Boundary: `cli.py`
+  - Control: `app/`
+  - Entity: `domain/`
+
+## 오류 코드 (E001~E007)
+- **Boundary**가 E001~E007 전부를 사용자-facing 메시지로 변환·출력한다.
+- **Entity**는 E001~E005를 **처리(raise/catch/변환) 금지**. 입력·형식·검증 오류는 Control/Boundary 책임.
+
+| 코드 | 의미 | 처리 레이어 |
+|------|------|-------------|
+| E001 | 잘못된 입력 형식 (`unit:value` 위반) | Control → Boundary |
+| E002 | 숫자 변환 실패 | Control → Boundary |
+| E003 | 미등록 단위 | Control → Boundary |
+| E004 | 음수 값 | Control → Boundary |
+| E005 | 빈 단위·빈 값 | Control → Boundary |
+| E006 | 설정 파일 로드 실패 | Infrastructure → Boundary |
+| E007 | 출력 포맷 오류 | Control → Boundary |
+
+## Dual-Track TDD
+- **Logic Track (D-*)**: Entity·Control — I/O 없는 순수 로직.
+  - Domain 객체·로직 **Mock 금지**. 실제 Registry·Converter·Parser 인스턴스 사용.
+- **UI Track (U-*)**: Boundary — CLI·E2E.
+  - 외부 I/O·stdin/stdout **Mock 허용** (capsys, subprocess, tmp_path 등).
+
+## 테스트 ID·파일 명명
+- Logic TC: `D-<요구ID>` (예: `D-FR-02`, `D-NFR-01`, `D-EXT-01`)
+- UI TC: `U-<요구ID>` (예: `U-EXT-03`, `U-NFR-02`)
+- 파일명: `test_d_*.py` (Logic), `test_u_*.py` (UI)
+- pytest 마커: `@pytest.mark.logic` / `@pytest.mark.ui`
+
+## TDD 사이클 (엄격)
+- **RED → GREEN → REFACTOR** 순서를 반드시 따른다.
+- RED: 실패하는 테스트를 먼저 작성. `skip`·`xfail`·`pytest.mark.skip` **금지**.
+- GREEN: 테스트를 통과하는 최소 구현만 추가.
+- REFACTOR: GREEN 유지하며 구조 개선. 동작 변경·테스트 삭제 금지.
+- assert 완화(허용 오차 확대, 조건 제거, `pass` 대체) **금지**.
+- 미구현 상태를 skip/xfail로 숨기지 말고, 실패하는 assertion으로 RED를 유지한다.
+
+## 구현 범위·스타일
+- 요청 범위 밖 파일·리팩토링은 하지 않는다.
+- 기존 Harness·보고서(`Report/`)의 FR/NFR/EXT ID와 1:1 추적을 유지한다.
+- 매직 넘버 금지 — 변환 비율은 설정(`config/`) 또는 Registry 등록으로 관리한다.
+- 새 단위 추가 시 `converter.py` 수정 없이 OCP를 만족해야 한다 (NFR-01).
+
+## 금지 사항 요약
+- Entity에서 E001~E005 raise/catch/변환
+- Entity → 상위 레이어 import
+- Logic Track에서 Domain Mock
+- skip / xfail / assert 완화로 RED 회피
+- 사용자 요청 없는 git commit·push

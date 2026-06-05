@@ -1,0 +1,12 @@
+# D-* Logic Track 테스트 ID
+
+| ID | 요구 | 모듈 |
+|----|------|------|
+| D-FR-01 | `meter:2.5` 파싱 | `app/input_parser.py` |
+| D-FR-02 | meter 2.5 → 전 단위 변환 | `domain/converter.py` |
+| D-FR-03 | 미등록 단위 거부 | `app/input_parser.py` + `domain/unit_registry.py` |
+| D-FR-04 | 음수 거부 | `app/input_parser.py` |
+| D-FR-05 | 잘못된 형식 거부 | `app/input_parser.py` |
+| D-NFR-01 | OCP — converter 수정 없이 단위 추가 | `domain/unit_registry.py` |
+| D-EXT-01 | 설정 파일에서 단위 로드 | `infrastructure/config_loader.py` |
+| D-EXT-02 | 동적 등록 후 즉시 변환 | `app/input_parser.py` + `domain/unit_registry.py` |
